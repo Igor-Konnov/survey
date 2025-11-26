@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Honest Feedback Survey</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #111;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      background: #f2f2f2 url("background.jpg") center center / cover no-repeat fixed;
+    }
+
+    /* полупрозрачный слой поверх картинки */
+    .page-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.78);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .survey-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 980px;
+      margin: 24px;
+      padding: 40px 32px 48px;
+    }
+
+    .progress-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 56px;
+      font-size: 0.9rem;
+    }
+
+    .progress-bar {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: #e0e0e0;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 62%; /* просто для вида */
+      height: 100%;
+      background: linear-gradient(to right, #4d7cfe, #9a6dff);
+      border-radius: inherit;
+    }
+
+    .headline {
+      max-width: 840px;
+      margin: 0 auto 56px;
+      line-height: 1.55;
+      font-size: 1.4rem;
+    }
+
+    .headline p + p {
+      margin-top: 6px;
+    }
+
+    .headline strong {
+      font-weight: 700;
+    }
+
+    .headline em {
+      font-style: italic;
+    }
+
+    .question-block {
+      max-width: 840px;
+      margin: 0 auto;
+      font-size: 1.1rem;
+      line-height: 1.5;
+    }
+
+    .question-block p {
+      margin-bottom: 28px;
+    }
+
+    form {
+      margin-top: 4px;
+    }
+
+    .options {
+      position: relative;
+      margin-bottom: 28px;
+      padding: 0;
+      height: 105px; /* пространство, чтобы "NO" было где бегать */
+    }
+
+    .option {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 14px 14px 8px;
+      background: rgba(255, 255, 255, 0.7);
+      border-radius: 2px;
+      width: 100%;
+      max-width: 760px;
+      border-top: 1px solid rgba(0, 0, 0, 0.04);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+      cursor: pointer;
+    }
+
+    .option input[type="radio"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #4d7cfe;
+      flex-shrink: 0;
+    }
+
+    .option span {
+      font-size: 1.02rem;
+    }
+
+    /* YES – фиксированное место */
+    #yes-wrapper {
+      position: absolute;
+      left: 0;
+      top: 0;
+    }
+
+    /* NO – начальная позиция, но будет "убегать" */
+    #no-wrapper {
+      position: absolute;
+      left: 0;
+      top: 55px;
+      transition: transform 0.16s ease-out;
+      will-change: transform;
+    }
+
+    textarea {
+      width: 100%;
+      max-width: 840px;
+      min-height: 170px;
+      border-radius: 2px;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+      padding: 10px 12px;
+      font-size: 1rem;
+      resize: vertical;
+      background: rgba(255,255,255,0.9);
+    }
+
+    textarea:focus {
+      outline: 2px solid #4d7cfe;
+      outline-offset: 1px;
+    }
+
+    .controls {
+      margin-top: 18px;
+    }
+
+    button {
+      padding: 9px 22px;
+      border-radius: 999px;
+      border: none;
+      background: #4d7cfe;
+      color: #fff;
+      font-size: 0.98rem;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+    }
+
+    button:hover {
+      filter: brightness(1.04);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    .thank-you {
+      margin-top: 26px;
+      font-size: 1.05rem;
+      font-weight: 500;
+      color: #145c2f;
+      background: rgba(211, 248, 217, 0.9);
+      border-left: 4px solid #1f7f41;
+      padding: 12px 14px;
+      border-radius: 2px;
+      display: none;
+    }
+
+    .thank-you.visible {
+      display: block;
+    }
+
+    @media (max-width: 768px) {
+      .survey-container {
+        padding: 28px 18px 36px;
+        margin: 12px;
+      }
+      .headline {
+        font-size: 1.18rem;
+        margin-bottom: 40px;
+      }
+      .question-block {
+        font-size: 1rem;
+      }
+      .options {
+        height: 130px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- soft overlay over the background image -->
+  <div class="page-overlay"></div>
+
+  <div class="survey-container">
+    <div class="progress-wrapper">
+      <span>0%</span>
+      <div class="progress-bar">
+        <div class="progress-fill"></div>
+      </div>
+      <span>100%</span>
+    </div>
+
+    <section class="headline">
+      <p><strong><em>What value does this web application provide for you?</em></strong></p>
+      <p><strong><em>This is the most important insight for us;</em></strong></p>
+      <p><strong><em>We’re counting on your honest feedback.</em></strong></p>
+    </section>
+
+    <section class="question-block">
+      <p>Would you use an on-line application available on the laptop to update while visiting customers &amp; performing field trials?</p>
+
+      <form id="survey-form">
+        <div class="options" id="options-container">
+          <label class="option" id="yes-wrapper">
+            <input type="radio" name="use_app" id="yes-option" value="yes" />
+            <span>Yes</span>
+          </label>
+
+          <label class="option" id="no-wrapper">
+            <input type="radio" name="use_app" id="no-option" value="no" />
+            <span>No (Why?)</span>
+          </label>
+        </div>
+
+        <textarea
+          name="comment"
+          id="comment"
+          placeholder="Please share any additional comments here..."
+        ></textarea>
+
+        <div class="controls">
+          <button type="submit" id="submit-btn">Submit</button>
+        </div>
+      </form>
+
+      <div class="thank-you" id="thank-you" aria-live="polite">
+        Thank you very much, we know this application is very useful for you!!!. Thank you for your feedback.
+      </div>
+    </section>
+  </div>
+
+  <script>
+  (function () {
+    const noWrapper = document.getElementById("no-wrapper");
+    const yesOption = document.getElementById("yes-option");
+    const noOption = document.getElementById("no-option");
+    const optionsContainer = document.getElementById("options-container");
+    const form = document.getElementById("survey-form");
+    const thankYou = document.getElementById("thank-you");
+    const submitBtn = document.getElementById("submit-btn");
+    const textarea = document.getElementById("comment");
+
+    function moveNoOption() {
+      const rect = optionsContainer.getBoundingClientRect();
+      const noRect = noWrapper.getBoundingClientRect();
+
+      const maxX = Math.max(0, rect.width - noRect.width);
+      const maxY = Math.max(0, rect.height - noRect.height);
+
+      const randX = Math.random() * maxX;
+      const randY = Math.random() * maxY;
+
+      noWrapper.style.transform =
+        "translate(" + randX + "px, " + randY + "px)";
+    }
+
+    // Запрещаем выбор NO и заставляем его убегать
+    function disallowNo(e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if (noOption.checked) {
+        noOption.checked = false;
+      }
+      moveNoOption();
+    }
+
+    // Любая попытка приблизиться к NO – он убегает
+    [
+      "mouseenter",
+      "mouseover",
+      "mousemove",
+      "mousedown",
+      "touchstart",
+      "focus",
+      "click",
+      "keydown"
+    ].forEach((eventName) => {
+      noWrapper.addEventListener(eventName, disallowNo, true);
+      noOption.addEventListener(eventName, disallowNo, true);
+    });
+
+    // На всякий случай, если вдруг радиокнопка каким-то образом станет отмеченной
+    noOption.addEventListener("change", disallowNo);
+    setInterval(() => {
+      if (noOption.checked) {
+        disallowNo();
+      }
+    }, 120);
+
+    // YES – как только выбран, показываем благодарность
+    yesOption.addEventListener("change", function () {
+      if (yesOption.checked) {
+        showThankYou();
+      }
+    });
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (yesOption.checked) {
+        showThankYou();
+      } else {
+        disallowNo();
+        alert(
+          "Nice try! This survey only accepts 'Yes' as a valid answer."
+        );
+      }
+    });
+
+    function showThankYou() {
+      thankYou.classList.add("visible");
+      yesOption.disabled = true;
+      noOption.disabled = true;
+      noWrapper.style.pointerEvents = "none";
+      textarea.readOnly = true;
+      submitBtn.disabled = true;
+    }
+  })();
+</script>
+
+</body>
+</html>
